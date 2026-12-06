@@ -45,6 +45,8 @@ chaquopy {
             install "telethon"
             install "pyaes"
             install "rsa"
+            install "python-dotenv"
+            install "python-telegram-bot"
         }
     }
 }
