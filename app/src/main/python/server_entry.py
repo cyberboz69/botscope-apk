@@ -28,7 +28,7 @@ def _prepare_workdir(data_dir: str) -> str:
             src = os.path.join(bundle_dir, name)
             dst = os.path.join(work_dir, name)
             if os.path.isfile(src):
-                shutil.copy2(src, dst)
+                shutil.copyfile(src, dst)
 
     os.chdir(work_dir)
     return work_dir
