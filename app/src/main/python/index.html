@@ -194,302 +194,146 @@ body.rm *,body.rm *:after{animation-duration:.01ms!important;transition-duration
 <div id="vw"><button class="ic glass" id="vx"></button><div id="vs"></div><div id="vc"></div></div>
 <div id="veil"></div><div id="sheet" class="glass"></div><div id="toast" class="glass"></div>
 </div>
-<script>
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const ic={back:'M15 5l-7 7 7 7',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',plus:'M12 5v14M5 12h14',send:'M4 12l16-8-6 16-3-7z',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',clip:'M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7',mic:'M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4',chat:'M4 5h16v11H9l-5 4z',bot:'M5 8h14v10H5zM12 4v4M9 13h.01M15 13h.01',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',ban:'M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12',mute:'M11 5L6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6',warn:'M12 4l9 16H3zM12 10v4M12 17h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v8',up:'M12 19V6M6 11l6-6 6 6',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',link:'M10 14a4 4 0 005 0l3-3a4 4 0 00-5-5l-1 1M14 10a4 4 0 00-5 0l-3 3a4 4 0 005 5l1-1',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3'};
-const I=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ic[n]}"/></svg>`;
-/* ---- mock data layer: swap these for real API calls later ---- */
-const G=[['#ff8a5c','#ff3d8b'],['#3aa7ff','#7c5cff'],['#37e08a','#12b3a6'],['#ffc857','#ff7a59'],['#b06bff','#ff5fa2']];
-const chats=[
-{id:1,n:'Dev Squad',t:'group',m:'Bot: Rahul was muted for 10 min',tm:'21:42',u:3,pin:1,adm:1,mem:'1,284 members',c:0},
-{id:2,n:'Aarav',t:'private',m:'bro token kaam kar gaya 🔥',tm:'21:30',u:1,mem:'last seen recently',c:1},
-{id:3,n:'Gaming Zone',t:'supergroup',m:'Neha: gg everyone',tm:'20:58',u:12,adm:1,mem:'8,902 members',c:2},
-{id:4,n:'Bot Updates',t:'channel',m:'v2.4 is live: faster purge, new welcome',tm:'19:20',u:0,mem:'3,410 subscribers',c:3},
-{id:5,n:'Priya',t:'private',m:'Photo',tm:'18:05',u:0,mem:'online',c:4},
-{id:6,n:'Study Circle',t:'group',m:'Karan joined the group',tm:'Yesterday',u:0,adm:1,mem:'236 members',c:1},
-{id:7,n:'Meme Hub',t:'supergroup',m:'You: 😂😂',tm:'Yesterday',u:0,mute:1,mem:'12.4k members',c:3},
-{id:8,n:'Rohan',t:'private',m:'ok done',tm:'Mon',u:0,mem:'last seen 2h ago',c:0}];
-const seed=c=>c.t=='private'?[[0,'Bhai bot ka dashboard dekha?',''],[1,'Haan, token login bahut smooth hai','Bhai bot ka dashboard dekha?'],[0,c.m,'']]:
-[[0,'Welcome to '+c.n+'! Read the rules 📌','','Rahul'],[0,'/warn @spammer',''  ,'Karan'],[0,c.m,'','Slabot']];
-const tms=['21:30','21:31','21:42'];
-const mockLogin=t=>new Promise(r=>setTimeout(r,1100));
-/* ---- ui ---- */
-let cur=null,folder='All',sel=null;
-const word='Slabot';$('#word').innerHTML=[...word].map((l,i)=>`<span style="animation-delay:${.35+i*.07}s">${l}</span>`).join('');
-$('#si').innerHTML=I('search');$('#fab').innerHTML=I('plus');$('#bk').innerHTML=I('back');$('#shield').innerHTML=I('shield');$('#clip').innerHTML=I('clip');$('#snd').innerHTML=I('send');
-$('#nav').innerHTML=[['chat','Chats'],['bot','Bot'],['gear','Settings']].map((x,i)=>`<button data-i="${i}" class="${i?'':'on'}">${I(x[0])}${x[1]}</button>`).join('');
-$('#folders').innerHTML=['All','Groups','Private','Channels'].map((f,i)=>`<button class="${i?'':'on'}">${f}</button>`).join('');
-const hideLater=e=>setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},700);
-const showEl=(e,on)=>{if(on){e.hidden=false;void e.offsetWidth;e.classList.add('on')}else{e.classList.remove('on');hideLater(e)}};
-const show=id=>['splash','login','main'].forEach(s=>showEl($('#'+s),s==id));
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
-const av=c=>`<div class="av" style="background:linear-gradient(135deg,${G[c.c][0]},${G[c.c][1]})">${c.n[0]}</div>`;
-function render(anim){const q=$('#q').value.toLowerCase();
-const f=chats.filter(c=>(folder=='All'||(folder=='Groups'&&/group/.test(c.t))||(folder=='Private'&&c.t=='private')||(folder=='Channels'&&c.t=='channel'))&&c.n.toLowerCase().includes(q)).sort((a,b)=>(b.pin||0)-(a.pin||0));
-$('#list').innerHTML=f.map((c,i)=>`<div class="row${anim?' a':''}" data-id="${c.id}" style="animation-delay:${i*45}ms">${av(c)}<div class="m"><b>${c.pin?'📌 ':''}${c.n}</b><small>${c.m}</small></div><div class="r">${c.tm}<br>${c.u?`<span class="badge ${c.mute?'mute':''}">${c.u}</span>`:''}</div></div>`).join('')||'<p style="color:var(--mut);text-align:center;margin-top:40px">No chats found. Try another search.</p>';
-$('#adm').innerHTML=chats.filter(c=>c.adm).map(c=>`<div class="row" data-id="${c.id}">${av(c)}<div class="m"><b>${c.n}</b><small>${c.mem}</small></div></div>`).join('')}
-render(1);
-$('#q').oninput=render;
-$('#folders').onclick=e=>{if(e.target.tagName!='BUTTON')return;$$('#folders button').forEach(b=>b.classList.toggle('on',b==e.target));folder=e.target.textContent;render(1)};
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#nav button').forEach(x=>x.classList.toggle('on',x==b));$$('.tab').forEach((t,i)=>t.classList.toggle('on',i==b.dataset.i));$('#fab').classList.toggle('hide',b.dataset.i!=0)};
-/* login */
-$('#go').onclick=async()=>{const v=$('#tok').value.trim();
-if(!/^\d{6,}:[\w-]{30,}$/.test(v)){$('#err').textContent='That token looks wrong. It should look like 123456789:AAH… Copy it from @BotFather.';const f=$('#fld');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}
-$('#err').textContent='';$('#go').classList.add('load');$('#go').textContent='Connecting…';await mockLogin(v);$('#go').classList.remove('load');$('#go').textContent='Connect bot';show('main');toast('Connected as @slabot')};
-$('#demo').onclick=()=>{$('#tok').value='7421908356:AAHdemoTokenForPrototypeOnly_abc123XYZ';$('#go').click()};
-$('#out').onclick=()=>{$('#tok').value='';show('login')};
-/* settings toggles */
-$('#t2').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const t=b.querySelector('.tg');if(t){t.classList.toggle('on');const k=b.dataset.t;if(k=='theme')document.documentElement.dataset.theme=t.classList.contains('on')?'light':'';if(k=='rm')document.body.classList.toggle('rm',t.classList.contains('on'))}else if(b.dataset.t)toast('Coming in next pass')};
-/* sheet */
-function sheet(html){$('#sheet').innerHTML=html;$('#sheet').classList.add('on');$('#veil').classList.add('on')}
-function closeSheet(){$('#sheet').classList.remove('on');$('#veil').classList.remove('on')}
-$('#veil').onclick=closeSheet;
-$('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a){closeSheet();toast(b.dataset.a+(sel?' · '+sel.n:''))}};
-const acts=(a,cls='')=>a.map(x=>`<button class="${x[2]||''}" data-a="${x[1]}">${I(x[0])}${x[1]}</button>`).join('');
-function longPress(c){sel=c;sheet(`<h3>${c.n}</h3><div class="grid">${acts([['pin',c.pin?'Unpin':'Pin'],['mute',c.mute?'Unmute':'Mute'],['up','Archive'],['trash','Delete','red']])}</div>`)}
-$('#shield').onclick=()=>{sel=cur;sheet(`<h3>Bot controls · ${cur.n}</h3><div class="grid">${acts([['ban','Ban','red'],['mute','Mute'],['warn','Warn'],['pin','Pin msg'],['up','Promote'],['trash','Purge','red'],['link','Invite link'],['lock','Permissions']])}</div>`)};
-$('#clip').onclick=()=>{sel=null;sheet(`<h3>Attach</h3><div class="grid">${acts([['chat','Gallery'],['clip','File'],['pin','Location'],['bot','Contact']])}</div>`)};
-$('#fab').onclick=()=>{sel=null;sheet(`<h3>New message</h3><div class="grid">${acts([['chat','New group'],['bot','New channel'],['lock','Secret chat'],['plus','Contact']])}</div>`)};
-/* list gestures */
-let lp,moved;const L=$('#list'),A=$('#adm');
-let px,py;
-L.onpointerdown=e=>{const r=e.target.closest('.row');if(!r)return;moved=0;px=e.clientX;py=e.clientY;lp=setTimeout(()=>{moved=1;navigator.vibrate&&navigator.vibrate(12);longPress(chats.find(c=>c.id==r.dataset.id))},450)};
-['pointerup','pointercancel'].forEach(ev=>L.addEventListener(ev,()=>clearTimeout(lp)));
-L.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-px)+Math.abs(e.clientY-py)>10)clearTimeout(lp)});
-L.oncontextmenu=e=>e.preventDefault();
-L.onclick=e=>{const r=e.target.closest('.row');if(r&&!moved)openChat(+r.dataset.id)};
-A.onclick=e=>{const r=e.target.closest('.row');if(r)openChat(+r.dataset.id)};
-/* chat */
-const bub=(o,t,q,w)=>`<div class="b ${o?'o':''}">${w&&!o?`<span class="who">${w}</span>`:''}${q?`<q>${q}</q>`:''}${t}<i>${new Date().toTimeString().slice(0,5)}${o?' ✓✓':''}</i></div>`;
-function openChat(id){cur=chats.find(c=>c.id==id);cur.u=0;render();
-$('#ca').style.background=`linear-gradient(135deg,${G[cur.c][0]},${G[cur.c][1]})`;$('#ca').textContent=cur.n[0];$('#cn').textContent=cur.n;$('#cs').textContent=cur.mem;
-$('#shield').style.display=cur.adm?'':'none';
-$('#msgs').innerHTML='<div class="day">Today</div>'+seed(cur).map(s=>bub(s[0],s[1],s[2],s[3])).join('');
-showEl($('#chat'),1);document.body.classList.add('deep');clearTimeout(openChat.t);openChat.t=setTimeout(()=>{if($('#chat').classList.contains('on'))$('#main').hidden=true},650);setTimeout(()=>$('#msgs').scrollTop=1e5,60)}
-$('#bk').onclick=()=>{clearTimeout(openChat.t);$('#main').hidden=false;showEl($('#chat'),0);document.body.classList.remove('deep')};
-function send(){const v=$('#inp').value.trim();if(!v)return;$('#inp').value='';const m=$('#msgs');m.insertAdjacentHTML('beforeend',bub(1,v.replace(/</g,'&lt;')));m.scrollTop=1e5;
-const t=document.createElement('div');t.className='b typing';t.innerHTML='<s></s><s></s><s></s>';setTimeout(()=>{m.appendChild(t);m.scrollTop=1e5},400);
-setTimeout(()=>{t.remove();m.insertAdjacentHTML('beforeend',bub(0,v.startsWith('/')?'Command received ✅ (demo)':'Got it 👍 (demo reply)','','Slabot'));m.scrollTop=1e5},1700)}
-$('#snd').onclick=send;$('#inp').onkeydown=e=>{if(e.key=='Enter')send()};
-if(window.visualViewport){const v=visualViewport;v.addEventListener('resize',()=>{$('#app').style.height=v.height+'px';$('#msgs').scrollTop=1e5})}
-/* ---- profiles, group info, sub-pages ---- */
-Object.assign(ic,{dots:'M12 5h.01M12 12h.01M12 19h.01',phone:'M5 4h4l2 5-2 1a11 11 0 005 5l1-2 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z',video:'M3 7h12v10H3zM15 11l6-3v8l-6-3',x:'M6 6l12 12M18 6L6 18',copy:'M9 9h11v11H9zM5 15V4h11',edit:'M4 20h4L19 9l-4-4L4 16z',share:'M12 16V4M7 9l5-5 5 5M5 14v6h14v-6',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20a7 7 0 0114 0M17 5a3 3 0 010 6M22 20a6 6 0 00-4-5.6',flag:'M5 21V4h12l-2 4 2 4H5',play:'M8 5l11 7-11 7z',tr:'M4 5h9M8 3v2M6 12c3-1 5-4 6-7M7 8c1 2 3 4 5 5M12 20l4-9 4 9M13.5 17h5'});
-$('#mo').innerHTML=I('dots');$('#pb').innerHTML=I('back');$('#vx').innerHTML=I('x');
-const NM=['Rahul','Karan','Neha','Aarav','Priya','Rohan','Simran','Vikas','Isha','Dev','Meera','Yash'];
-const isG=c=>c&&c.t!='private'&&c.t!='channel';
-function mm(c){if(c.mm)return c.mm;c.mm=NM.map((n,i)=>({n,un:'@'+n.toLowerCase()+(10+i*7),uid:String(5100000000+(c.id*13+i)*7919123),c:(i+c.id)%5,role:i==0?'owner':i<3?'admin':'member',st:i%3?'last seen recently':'online'}));
-if(c.adm)c.mm.splice(1,0,{n:'Slabot',un:'@slabot',uid:'7421908356',c:1,role:'admin',st:'bot'});c.mm.forEach((m,j)=>m.i=j);return c.mm}
-const usr=c=>({n:c.n,un:'@'+c.n.toLowerCase()+'_'+c.id*7,uid:String(5100000000+c.id*7919123),st:c.mem,c:c.c});
-const avm=m=>`<div class="av" style="background:linear-gradient(135deg,${G[m.c][0]},${G[m.c][1]})">${m.n[0]}</div>`;
-const bigav=u=>`<div class="av big" data-v="1" style="background:linear-gradient(135deg,${G[u.c][0]},${G[u.c][1]})">${u.n[0]}</div>`;
-const tg=(t,on)=>`<button class="item"><span>${t}</span><i class="tg ${on?'on':''}"></i></button>`;
-const row=(t,s,go,arg)=>go?`<button class="item" data-go="${go}" data-arg="${arg??''}"><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span></button>`:`<div class="item"><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span></div>`;
-const cp=(v,l)=>`<button class="item" data-copy="${v}"><span><b>${v}</b><small>${l} · tap to copy</small></span></button>`;
-const tile=(i,t,a)=>`<button class="glass" ${a}>${I(i)}${t}</button>`;
-let mt='Media',SUBJ=null;
-const TABS=['Media','Files','Links','Music','Voice','GIFs'];
-const mtabs=()=>TABS.map(t=>`<button class="${t==mt?'on':''}" data-mt="${t}">${t}</button>`).join('');
-const LST={Files:[['report.pdf','2.4 MB · PDF'],['invoice_dec.docx','180 KB'],['backup.zip','12 MB · Downloads']],Links:[['Slabot on GitHub','github.com/slabot'],['Telegram Bot API','core.telegram.org/bots/api']],Music:[['Lofi Beats.mp3','3:42'],['Night Drive.mp3','4:10']],Voice:[['Voice message','0:14'],['Video message','0:08']]};
-const mbody=()=>mt=='Media'||mt=='GIFs'?`<div class="mg">${[...Array(mt=='GIFs'?6:9)].map((_,i)=>`<button data-mi="${i}" style="background:linear-gradient(135deg,${G[i%5][0]},${G[i%5][1]})">${mt=='Media'&&i%3==2?I('play'):''}</button>`).join('')}</div>`:`<div class="list glass">${LST[mt].map((x,i)=>`<button class="item" data-mi="${i}"><span><b>${x[0]}</b><small>${x[1]}</small></span></button>`).join('')}</div>`;
-const media=()=>{mt='Media';return `<div class="sec">Shared media</div><div class="tabs" id="mt">${mtabs()}</div><div id="mb">${mbody()}</div>`};
-const prof=a=>{const u=a=='u'?usr(cur):mm(cur)[a];SUBJ=u;return['Profile',`<div class="hero">${bigav(u)}<h2>${u.n}</h2><small>${u.st}</small></div>
-<div class="acts">${tile('chat','Message',`data-dm="${a}"`)}${tile('phone','Call','data-sh="call"')}${tile('search','Search','data-a="Search messages"')}${tile('dots','More','data-sh="pmore"')}</div>
-<div class="list glass">${cp(u.un,'Username')}${cp(u.uid,'User ID')}${row('Bio','Hey there! I am using Telegram.')}${row('Phone','Hidden by privacy settings')}${row('Groups in common',chats.filter(isG).length+' groups')}</div>${media()}`]};
-const grp=()=>{const ch=cur.t=='channel',ad=mm(cur).filter(m=>m.role!='member').length;SUBJ={n:cur.n,c:cur.c};return[ch?'Channel info':'Group info',`<div class="hero">${bigav(cur)}<h2>${cur.n}</h2><small>${cur.mem}</small></div>
-<div class="acts">${tile('plus','Add','data-sh="addm"')}${tile('mute','Mute','data-a="Muted"')}${tile('search','Search','data-a="Search"')}${tile('dots','More','data-sh="gmore"')}</div>
-<div class="list glass">${row('Description','A place for the community. Be kind, no spam.')}${row(ch?'Subscribers':'Members',cur.mem,'members')}${row('Administrators',ad+' admins','admins')}${row('Permissions','What members can do','perms')}${row('Invite links','Links and join requests','links')}${cur.t=='supergroup'?row('Topics','Enabled'):''}${row('Stories','No stories yet')}</div>${media()}`]};
-const mlist=q=>{const a=mm(cur).filter(m=>m.n.toLowerCase().includes(q.toLowerCase()));const f=(t,l)=>l.length?`<div class="sec">${t}</div><div class="list glass">${l.map(m=>`<button class="item" data-u="${m.i}">${avm(m)}<span><b>${m.n}</b><small>${m.st}</small></span><em>${m.role=='owner'?'Owner':m.role=='admin'?'Admin':''}</em></button>`).join('')}</div>`:'';return f('Administrators',a.filter(m=>m.role!='member'))+f('Members',a.filter(m=>m.role=='member'))||'<p style="color:var(--mut);text-align:center;margin-top:30px">No members found. Try another name.</p>'};
-const PG={
-info:()=>isG(cur)||cur.t=='channel'?grp():prof('u'),prof,
-members:()=>['Members',`<input class="tin" id="ms" placeholder="Search members"><div class="acts">${tile('plus','Add members','data-sh="addm"')}${tile('link','Invite','data-go="links"')}</div><div id="ml">${mlist('')}</div>`],
-admins:()=>['Administrators',`<button class="btn" data-sh="addadm">Add administrator</button><div class="sec">Existing administrators</div><div class="list glass">${mm(cur).filter(m=>m.role!='member').map(m=>`<button class="item" data-sh="adminm" data-i="${m.i}">${avm(m)}<span><b>${m.n}</b><small>${m.role=='owner'?'Owner':'Admin'}</small></span></button>`).join('')}</div>`],
-adm:i=>{const m=mm(cur)[i];return['Admin rights',`<div class="list glass"><div class="item">${avm(m)}<span><b>${m.n}</b><small>${m.un}</small></span></div></div><div class="sec">Custom title</div><input class="tin" placeholder="Admin" value="${m.role=='member'?'':'Moderator'}"><div class="sec">What can this admin do?</div><div class="list glass">${['Change group info','Delete messages','Ban users','Invite users','Pin messages','Manage topics','Add new admins'].map((t,k)=>tg(t,k<5)).join('')}</div><button class="btn" style="margin-top:16px" data-save="Admin rights saved">Save</button>`]},
-perms:()=>['Permissions',`<div class="sec">Members can</div><div class="list glass">${['Send messages','Send photos','Send videos','Send stickers','Send GIFs','Send polls','Embed links','Add users','Pin messages','Change group info','Manage topics'].map((t,k)=>tg(t,k<8)).join('')}</div><button class="btn" style="margin-top:16px" data-save="Permissions saved">Save permissions</button>`],
-links:()=>['Invite links',`<div class="list glass">${cp('t.me/+Xk29aQ7mLpR3','Primary invite link')}</div><div class="acts" style="margin-top:12px">${tile('share','Share','data-a="Link shared"')}${tile('plus','New link','data-go="newlink"')}</div><div class="sec">Existing links</div><div class="list glass">${[['Spring campaign','42 joined · expires in 2 days'],['Mods only','5 joined · no expiry']].map(l=>`<button class="item" data-sh="link"><span><b>${l[0]}</b><small>${l[1]}</small></span></button>`).join('')}</div><div class="sec">Requests</div><div class="list glass">${row('Join requests','2 pending','req')}</div>`],
-newlink:()=>{const ch=a=>`<div class="list glass chips">${a.map((t,k)=>`<button class="${k==3?'on':''}">${t}</button>`).join('')}</div>`;return['New link',`<div class="sec">Expiration</div>${ch(['1 hour','1 day','1 week','No limit'])}<div class="sec">Limit users</div>${ch(['1','10','100','No limit'])}<div class="list glass" style="margin-top:14px">${tg('Request admin approval',false)}</div><button class="btn" style="margin-top:16px" data-save="Link created">Generate link</button>`]},
-req:()=>['Join requests',`<div class="list glass">${['Simran','Vikas'].map(n=>`<div class="item">${avm({n,c:n.length%5})}<span><b>${n}</b><small>wants to join via link</small></span><button class="pill" data-ap="Approved ${n}">Approve</button><button class="pill x" data-ap="Declined ${n}">Decline</button></div>`).join('')}</div>`]};
-const P={st:[],
-go(n,a){this.st.push([n,a]);this.draw();const e=$('#pg');if(!e.classList.contains('on')){e.hidden=false;void e.offsetWidth;e.classList.add('on')}},
-back(){this.st.pop();this.st.length?this.draw():this.close()},
-close(){this.st=[];const e=$('#pg');e.classList.remove('on');hideLater(e)},
-draw(){const[n,a]=this.st[this.st.length-1],r=PG[n](a);$('#pt').textContent=r[0];$('#pgb').innerHTML='<div class="pgin">'+r[1]+'</div>';$('#pgb').scrollTop=0}};
-$('#pb').onclick=()=>P.back();
-const it=(t,a,c='')=>`<button class="item ${c}" ${a}><span>${t}</span></button>`;
-function msheet(i){const m=mm(cur)[i];sel=null;const A=cur.adm&&m.role!='owner'&&m.un!='@slabot';
-sheet(`<h3>${m.n} <small style="color:var(--mut)">${m.un}</small></h3><div class="list">${it('View profile',`data-go="prof" data-arg="${i}"`)}${it('Send message',`data-dm="${i}"`)}${it('Mention in group',`data-men="${i}"`)}${it('View common groups','data-a="2 groups in common"')}</div>${A?`<div class="sec">Admin actions</div><div class="list">${m.role=='member'?it('Promote to admin',`data-go="adm" data-arg="${i}"`):''}${it('Restrict member',`data-a="Restricted ${m.n}"`)}${it('Remove member',`data-a="Removed ${m.n}"`,'red')}${it('Ban user',`data-a="Banned ${m.n}"`,'red')}</div>`:''}`)}
-const SH={
-call:()=>{sel=null;sheet(`<h3>Call</h3><div class="grid">${acts([['phone','Voice call'],['video','Video call']])}</div>`)},
-pmore:()=>{sel=null;sheet(`<div class="list">${['Share contact','Share profile','Add contact','Edit contact','Set custom notification','Mute notifications'].map(t=>it(t,`data-a="${t}"`)).join('')}${it('Block user','data-a="Blocked"','red')}${it('Report user','data-a="Reported"','red')}</div>`)},
-gmore:()=>$('#mo').onclick(),
-addm:()=>{sel=null;sheet(`<h3>Add members</h3><div class="list">${['Meera','Yash','Dev','Isha'].map(n=>it(n,`data-a="Added ${n}"`)).join('')}${it('Invite via link','data-go="links"')}</div>`)},
-addadm:()=>{sel=null;sheet(`<h3>Select member</h3><div class="list">${mm(cur).filter(m=>m.role=='member').slice(0,6).map(m=>it(m.n,`data-go="adm" data-arg="${m.i}"`)).join('')}</div>`)},
-adminm:d=>{const m=mm(cur)[d.i];sel=null;sheet(`<h3>${m.n}</h3><div class="list">${it('View profile',`data-go="prof" data-arg="${m.i}"`)}${it('Edit admin rights',`data-go="adm" data-arg="${m.i}"`)}${it('Change custom title',`data-go="adm" data-arg="${m.i}"`)}${m.role=='owner'?'':it('Remove admin',`data-a="Removed admin ${m.n}"`,'red')}</div>`)},
-link:()=>{sel=null;sheet(`<div class="list">${it('Copy link','data-a="Link copied"')}${it('Share link','data-a="Link shared"')}${it('Edit link','data-a="Edit link"')}${it('Revoke link','data-a="Link revoked"','red')}</div>`)}};
-function mediaSheet(){sel=null;sheet(`<h3>${mt} item</h3><div class="grid">${acts([['search','Preview'],['plus','Zoom'],['play','Play'],['up','Save'],['send','Forward'],['share','Share'],['trash','Delete','red'],['back','Jump to message']])}</div>`)}
-function dm(a){if(a=='u'){P.close();return}const m=mm(cur)[a],t=chats.find(c=>c.t=='private'&&c.n==m.n);if(t){P.close();setTimeout(()=>openChat(t.id),300)}else toast('No existing chat with '+m.n)}
-$('#pgb').onclick=e=>{if(e.target.closest('[data-v]'))return viewer(SUBJ);const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(b.parentElement.classList.contains('chips')){[...b.parentElement.children].forEach(x=>x.classList.toggle('on',x==b));return}
-if(d.go)P.go(d.go,d.arg);else if(d.mt){mt=d.mt;$('#mt').innerHTML=mtabs();$('#mb').innerHTML=mbody()}else if(d.mi!=null)mediaSheet();else if(d.u!=null)msheet(+d.u);else if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).catch(()=>{});toast('Copied '+d.copy)}else if(d.sh)SH[d.sh](d);else if(d.dm)dm(d.dm);else if(d.ap){toast(d.ap);b.closest('.item').remove()}else if(d.save){toast(d.save);P.back()}else if(d.a)toast(d.a);else if(b.querySelector('.tg'))b.querySelector('.tg').classList.toggle('on')};
-$('#pgb').oninput=e=>{if(e.target.id=='ms')$('#ml').innerHTML=mlist(e.target.value)};
-$('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.go){closeSheet();setTimeout(()=>P.go(d.go,d.arg),180)}else if(d.dm){closeSheet();dm(d.dm)}else if(d.men){closeSheet();P.close();$('#inp').value+=mm(cur)[d.men].un+' ';setTimeout(()=>$('#inp').focus(),350)}else if(d.a){closeSheet();toast(d.a+(sel?' · '+sel.n:''))}};
-/* viewer */
-function viewer(u){$('#vs').innerHTML=[0,1,2].map(i=>{const g=G[(u.c+i)%5];return`<div><div style="background:linear-gradient(135deg,${g[0]},${g[1]})">${u.n[0]}</div></div>`}).join('');$('#vc').textContent='1 / 3';$('#vs').scrollLeft=0;$('#vw').classList.add('on')}
-let lt=0;$('#vs').onclick=e=>{const d=e.target.closest('#vs>div>div');if(!d)return;const n=Date.now();if(n-lt<300)d.style.transform=d.style.transform?'':'scale(2)';lt=n};
-$('#vs').onscroll=()=>{$('#vc').textContent=(Math.round($('#vs').scrollLeft/$('#vs').clientWidth)+1)+' / 3'};
-$('#vx').onclick=()=>$('#vw').classList.remove('on');
-/* chat header + message taps */
-$('#ca').onclick=e=>{e.stopPropagation();viewer({n:cur.n,c:cur.c})};
-$('.hd .m').onclick=e=>{if(e.target.id=='cs'&&isG(cur))P.go('members');else P.go('info')};
-$('#mo').onclick=()=>{sel=null;const g=isG(cur);let h=it('Search','data-a="Search"')+it('Mute notifications','data-a="Muted"')+it('Clear history','data-a="History cleared"','red')+it('Manage notifications','data-a="Notification settings"')+(g?it('Leave group','data-a="Left group"','red'):it('Block user','data-a="Blocked"','red'))+it('Report','data-a="Reported"','red');
-h=`<div class="list">${h}</div>`;if(g&&cur.adm)h+=`<div class="sec">Admin only</div><div class="list">${it('Edit group','data-go="info"')}${it('Manage members','data-go="members"')}${it('Manage permissions','data-go="perms"')}${it('Manage invite links','data-go="links"')}${cur.t=='supergroup'?it('Manage topics','data-a="Topics"'):''}${it('Manage administrators','data-go="admins"')}</div>`;sheet(`<h3>${cur.n}</h3>${h}`)};
-$('#msgs').onclick=e=>{const w=e.target.closest('.who');if(w&&isG(cur)){const m=mm(cur).find(x=>x.n==w.textContent);if(m)return msheet(m.i)}
-const b=e.target.closest('.b');if(!b||b.classList.contains('typing'))return;sel=null;
-sheet(`<div class="re">${['👍','❤️','😂','🔥','😮'].map(x=>`<button data-a="Reacted ${x}">${x}</button>`).join('')}</div><div class="grid">${acts([['back','Reply'],['send','Forward'],['copy','Copy'],...(b.classList.contains('o')?[['edit','Edit']]:[]),['trash','Delete','red'],['pin','Pin'],['users','Select'],['tr','Translate'],['flag','Report','red']])}</div>`)};
-/* boot */
-setTimeout(()=>show('login'),2600);
-</script><!-- SLABOT_REAL_BRIDGE -->
-<script>
-(function(){
-  const fmtT = ts => { if(!ts) return ""; const d = new Date(ts*1000); return d.toTimeString().slice(0,5); };
-  const mapChat = c => ({
-    id: c.chat_id, n: c.title || c.username || String(c.chat_id),
-    t: c.chat_type || "private", m: c.last_message || "",
-    tm: fmtT(c.updated_at), u: c.unread_count || 0,
-    pin: c.is_pinned ? 1 : 0, arch: c.is_archived ? 1 : 0,
-    adm: /admin|creator/i.test(c.bot_status || "") ? 1 : 0,
-    mem: c.member_count ? (c.member_count + " members") : (c.username ? "@"+c.username : "chat"),
-    c: Math.abs(c.chat_id) % 5
-  });
-  const mapMsg = r => ({
-    id: r.tg_msg_id || r.id, o: r.direction === "out" ? 1 : 0,
-    t: r.text || (r.media_type && r.media_type !== "text" ? "["+r.media_type+"]" : ""),
-    w: r.sender_name || "", q: r.reply_to_text || "",
-    ed: r.is_edited ? 1 : 0, tm: fmtT(r.created_at)
-  });
+<script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ic={back:"M15 5l-7 7 7 7",search:"M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4",send:"M4 12l16-8-6 16-3-7z",shield:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",clip:"M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7",chat:"M4 5h16v11H9l-5 4z",bot:"M5 8h14v10H5zM12 4v4M9 13h.01M15 13h.01",gear:"M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3",ban:"M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12",mute:"M11 5L6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6",pin:"M9 4h6l-1 6 3 3H7l3-3zM12 13v8",up:"M12 19V6M6 11l6-6 6 6",trash:"M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13",link:"M10 14a4 4 0 005 0l3-3a4 4 0 00-5-5l-1 1M14 10a4 4 0 00-5 0l-3 3a4 4 0 005 5l1-1",dots:"M12 5h.01M12 12h.01M12 19h.01",x:"M6 6l12 12M18 6L6 18",copy:"M9 9h11v11H9zM5 15V4h11",edit:"M4 20h4L19 9l-4-4L4 16z"};
+const I=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ic[n]||ic.chat}"/></svg>`;
+const G=[["#ff8a5c","#ff3d8b"],["#3aa7ff","#7c5cff"],["#37e08a","#12b3a6"],["#ffc857","#ff7a59"],["#b06bff","#ff5fa2"]];
+let chats=[],msgsMap={},curId=null,folder="All",showArch=0,selChat=null,RP=null,ED=null,SM=null,ws=null,botInfo=null,qs="";
+const getCur=()=>chats.find(c=>c.id==curId),esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const fmtT=ts=>{if(!ts)return"";return new Date(ts*1000).toTimeString().slice(0,5)};
+const copyTxt=t=>{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});toast("Copied")};
+$("#demo")&&$("#demo").remove();$("#eb")&&($("#eb").style.display="none");$("#fab").style.display="none";
+$("#word").innerHTML=[..."Slabot"].map((l,i)=>`<span style="animation-delay:${.35+i*.07}s">${l}</span>`).join("");
+["si:search","bk:back","shield:shield","clip:clip","snd:send","mo:dots","pb:back","sx:x","rx:x"].forEach(x=>{const[a,b]=x.split(":");$("#"+a).innerHTML=I(b)});
+$("#nav").innerHTML=[["chat","Chats"],["bot","Bot"],["gear","Settings"]].map((x,i)=>`<button data-i="${i}" class="${i?"":"on"}">${I(x[0])}${x[1]}</button>`).join("");
+$("#folders").innerHTML=["All","Groups","Private","Channels"].map((f,i)=>`<button class="${i?"":"on"}">${f}</button>`).join("");
+const fileIn=document.createElement("input");fileIn.type="file";fileIn.hidden=true;document.body.appendChild(fileIn);
+const hideLater=e=>setTimeout(()=>{if(!e.classList.contains("on"))e.hidden=true},600);
+const showEl=(e,on)=>{if(on){e.hidden=false;void e.offsetWidth;e.classList.add("on")}else{e.classList.remove("on");hideLater(e)}};
+const show=id=>["splash","login","main"].forEach(s=>showEl($("#"+s),s==id));
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2000)}
+function sheet(h){$("#sheet").innerHTML=h;$("#sheet").classList.add("on");$("#veil").classList.add("on")}
+function closeSheet(){$("#sheet").classList.remove("on");$("#veil").classList.remove("on")}$("#veil").onclick=closeSheet;
+async function api(u,o){const r=await fetch(u,o),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||d.error||"HTTP "+r.status);return d}
 
-  async function api(url, opts){
-    const res = await fetch(url, opts);
-    const data = await res.json().catch(()=>({}));
-    if(!res.ok) throw new Error(data.detail || data.error || ("HTTP " + res.status));
-    return data;
-  }
+const mapChat=c=>({id:c.chat_id,n:c.title||c.username||String(c.chat_id),t:c.chat_type||"private",m:c.last_message||"",tm:fmtT(c.updated_at),u:c.unread_count||0,pin:c.is_pinned?1:0,arch:c.is_archived?1:0,adm:/admin|creator/i.test(c.bot_status||"")?1:0,mem:c.member_count?(c.member_count+" members"):(c.username?"@"+c.username:c.chat_type),c:Math.abs(c.chat_id)%5});
+const av=c=>`<div class="av" style="background:linear-gradient(135deg,${G[c.c][0]},${G[c.c][1]})">${esc((c.n||"?")[0].toUpperCase())}</div>`;
+function render(){
+  const q=($("#q").value||"").toLowerCase(),inF=c=>folder=="All"||(folder=="Groups"&&/group/.test(c.t))||(folder=="Private"&&c.t=="private")||(folder=="Channels"&&c.t=="channel");
+  const f=chats.filter(c=>!!c.arch==!!showArch&&inF(c)&&c.n.toLowerCase().includes(q)).sort((a,b)=>(b.pin||0)-(a.pin||0)),na=chats.filter(c=>c.arch).length;
+  const ar=(i,t,s)=>`<div class="row" data-id="arch"><div class="av" style="background:var(--in)">${i}</div><div class="m"><b>${t}</b><small>${s}</small></div></div>`;
+  $("#list").innerHTML=(showArch?ar("←","Back to chats",na+" archived"):(na&&!q?ar("🗄","Archived chats",na+" chats"):""))+(f.map(c=>`<div class="row" data-id="${c.id}">${av(c)}<div class="m"><b>${c.pin?"📌 ":""}${esc(c.n)}</b><small>${esc(c.m)}</small></div><div class="r">${c.tm}<br>${c.u?`<span class="badge">${c.u}</span>`:""}</div></div>`).join("")||`<p style="color:var(--mut);text-align:center;margin-top:40px">No chats yet. Send a message to your bot on Telegram.</p>`);
+  const st=$$("#t1 .stats b");if(st.length>=3){st[0].textContent=chats.filter(c=>/group/.test(c.t)).length;st[1].textContent=chats.filter(c=>c.t=="private").length;st[2].textContent=chats.filter(c=>c.t=="channel").length;$$("#t1 .stats span")[2].textContent="Channels"}
+  $("#adm").innerHTML=chats.filter(c=>c.adm).map(c=>`<div class="row" data-id="${c.id}">${av(c)}<div class="m"><b>${esc(c.n)}</b><small>${esc(c.mem)}</small></div></div>`).join("")||`<p style="color:var(--mut);padding:12px">Bot is not admin in any group yet.</p>`;
+}
+async function syncState(){
+  const st=await api("/api/state");if(!st.connected)return false;
+  botInfo=st.bot||{};const un=botInfo.username?"@"+botInfo.username:(botInfo.first_name||"Slabot");
+  $("#bn").textContent=un;if($("#t1 .glass b"))$("#t1 .glass b").textContent=botInfo.first_name||"Slabot";
+  if($("#t1 .glass small"))$("#t1 .glass small").textContent=un+" · ID "+(botInfo.id||"");
+  chats=(st.chats||[]).map(mapChat);render();return true;
+}
+function renderMsgs(){
+  const c=getCur();if(!c)return;
+  const rows=(msgsMap[c.id]||[]).filter(m=>!m.is_deleted&&(!qs||(m.text||"").toLowerCase().includes(qs.toLowerCase())));
+  const e=$("#msgs");
+  e.innerHTML=rows.map(m=>{
+    const out=m.direction==="out";let md="";
+    if(m.file_id&&m.media_type==="photo")md=`<img src="/api/files/${encodeURIComponent(m.file_id)}" style="max-width:220px;border-radius:12px;display:block;margin-bottom:4px">`;
+    else if(m.file_id)md=`<div class="att"><div class="ai">📄</div><span><b>${esc(m.file_name||m.media_type)}</b><small><a href="/api/files/${encodeURIComponent(m.file_id)}" target="_blank" style="color:var(--acc)">Open file</a></small></span></div>`;
+    const who=(!out&&/group/.test(c.t)&&m.sender_name)?`<span class="who">${esc(m.sender_name)}</span>`:"";
+    const rep=m.reply_to_text?`<q>${esc(m.reply_to_text)}</q>`:"";
+    return `<div class="b ${out?"o":""}" data-mid="${m.tg_msg_id||m.id}">${who}${rep}${md}${esc(m.text||"")}<i>${m.is_edited?"edited · ":""}${fmtT(m.created_at)}${out?" ✓✓":""}</i></div>`;
+  }).join("")||`<div class="day">No messages in this chat yet</div>`;
+  e.scrollTop=1e6;
+}
+async function loadMsgs(id){const r=await api("/api/chats/"+id+"/messages");msgsMap[id]=Array.isArray(r)?r:[];if(curId==id)renderMsgs()}
+async function openChat(id){
+  curId=id;RP=ED=null;qs="";$("#sb").hidden=true;$("#sq").value="";$("#rb").hidden=true;$("#inp").value="";
+  const c=getCur();if(!c)return;
+  $("#ca").style.background=`linear-gradient(135deg,${G[c.c][0]},${G[c.c][1]})`;$("#ca").textContent=(c.n||"?")[0].toUpperCase();
+  $("#cn").textContent=c.n;$("#cs").textContent=c.mem;$("#shield").style.display=c.adm?"":"none";
+  showEl($("#chat"),1);document.body.classList.add("deep");renderMsgs();
+  try{await loadMsgs(id);fetch("/api/chats/"+id+"/read",{method:"POST"}).catch(()=>{})}catch(e){toast(e.message)}
+}
+function closeChat(){curId=null;showEl($("#chat"),0);document.body.classList.remove("deep");$("#main").hidden=false}
+$("#bk").onclick=closeChat;
+async function send(){
+  const v=$("#inp").value.trim(),c=getCur();if(!v||!c)return;$("#inp").value="";
+  try{
+    if(ED){await api("/api/chats/"+c.id+"/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"edit",message_id:ED.tg_msg_id||ED.id,value:v})});ED=null;$("#rb").hidden=true}
+    else{await api("/api/chats/"+c.id+"/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"text",text:v,reply_to_id:RP?(RP.tg_msg_id||RP.id):null})});RP=null;$("#rb").hidden=true}
+    await loadMsgs(c.id);
+  }catch(e){toast("Send failed: "+e.message)}
+}
+$("#snd").onclick=send;$("#inp").onkeydown=e=>{if(e.key==="Enter")send()};
+$("#rx").onclick=()=>{RP=ED=null;$("#rb").hidden=true;$("#inp").value=""};
 
-  let ws;
-  function connectWS(){
-    if(ws && ws.readyState < 2) return;
-    const proto = location.protocol === "https:" ? "wss://" : "ws://";
-    ws = new WebSocket(proto + location.host + "/ws");
-    ws.onmessage = async e => {
-      try {
-        const ev = JSON.parse(e.data);
-        if(ev.type === "new_message" || ev.type === "edit_message" || ev.type === "refresh"){
-          await syncState();
-          if(cur && (!ev.chat_id || ev.chat_id == cur.id)) await loadMsgs(cur.id);
-        }
-      } catch(_){}
-    };
-    ws.onclose = () => setTimeout(connectWS, 3000);
-  }
+$("#clip").onclick=()=>{fileIn.value="";fileIn.click()};
+fileIn.onchange=async()=>{
+  const f=fileIn.files[0],c=getCur();if(!f||!c)return;
+  const fd=new FormData();fd.append("file",f);fd.append("media_type",f.type.startsWith("image/")?"photo":"document");
+  if(RP)fd.append("reply_to_id",RP.tg_msg_id||RP.id);toast("Uploading...");
+  try{await api("/api/chats/"+c.id+"/send-media",{method:"POST",body:fd});RP=null;$("#rb").hidden=true;await loadMsgs(c.id);toast("Sent!")}catch(e){toast("Upload failed: "+e.message)}
+};
+$("#msgs").onclick=e=>{
+  const b=e.target.closest(".b");if(!b)return;
+  SM=(msgsMap[curId]||[]).find(m=>String(m.tg_msg_id||m.id)===String(b.dataset.mid));if(!SM)return;
+  const own=SM.direction==="out";
+  sheet(`<h3>Message</h3><div class="grid"><button data-ma="reply">${I("back")}Reply</button><button data-ma="copy">${I("copy")}Copy</button>${own?`<button data-ma="edit">${I("edit")}Edit</button>`:""}<button data-ma="pin">${I("pin")}Pin</button><button class="red" data-ma="del">${I("trash")}Delete</button></div>`);
+};
+$("#shield").onclick=()=>{
+  const c=getCur();if(!c)return;
+  sheet(`<h3>Bot Controls · ${esc(c.n)}</h3><div class="grid"><button data-bp="invite_link">${I("link")}Invite Link</button><button data-bp="mute">${I("mute")}Mute User</button><button class="red" data-bp="ban">${I("ban")}Ban User</button><button data-bp="unban">${I("up")}Unban User</button></div>`);
+};
+async function openProfile(){
+  const c=getCur();if(!c)return;
+  $("#pt").textContent=c.n;$("#pgb").innerHTML=`<p style="padding:20px;color:var(--mut)">Loading...</p>`;showEl($("#pg"),1);
+  try{
+    const prof=await api("/api/chats/"+c.id+"/profile"),mems=await api("/api/chats/"+c.id+"/members").catch(()=>({members:[]})),reqs=prof.join_requests||[];
+    const rh=reqs.length?`<div class="sec">Pending Join Requests (${reqs.length})</div><div class="list glass">${reqs.map(r=>`<div class="item"><span><b>${esc(r.full_name||r.user_id)}</b><small>${esc(r.username||"")}</small></span><button class="pill" data-jr="approve" data-uid="${r.user_id}">Approve</button><button class="pill x" data-jr="decline" data-uid="${r.user_id}">Decline</button></div>`).join("")}</div>`:"";
+    const ml=(mems.members||[]).slice(0,50),mh=ml.length?`<div class="sec">Members & Admins (${ml.length})</div><div class="list glass">${ml.map(m=>`<div class="item"><span><b>${esc(m.full_name||m.user_id)}</b><small>${esc(m.username?"@"+m.username:"ID "+m.user_id)}</small></span><em>${esc(m.role||"")}</em></div>`).join("")}</div>`:"";
+    $("#pgb").innerHTML=`<div class="hero">${av(c)}<h2>${esc(c.n)}</h2><small>${esc(c.mem)}</small></div><div class="list glass"><div class="item"><span><b>Chat ID</b><small>${c.id}</small></span></div>${prof.description?`<div class="item"><span><b>Description</b><small>${esc(prof.description)}</small></span></div>`:""}</div>${rh}${mh}`;
+  }catch(e){$("#pgb").innerHTML=`<p style="padding:20px;color:#ff7a8a">${esc(e.message)}</p>`}
+}
+$(".hd .m").onclick=openProfile;$("#pb").onclick=()=>showEl($("#pg"),0);
+$("#pgb").onclick=async e=>{
+  const b=e.target.closest("[data-jr]");if(!b)return;
+  try{await api("/api/chats/"+curId+"/join-request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:+b.dataset.uid,approve:b.dataset.jr==="approve"})});b.closest(".item").remove();toast(b.dataset.jr==="approve"?"Approved":"Declined")}catch(err){toast(err.message)}
+};
+$("#mo").onclick=()=>sheet(`<h3>${esc(getCur()?.n||"")}</h3><div class="list"><button class="item" data-x="search"><span>Search messages</span></button><button class="item" data-x="info"><span>Chat Info & Members</span></button></div>`);
+$("#sq").oninput=()=>{qs=$("#sq").value.trim();renderMsgs()};$("#sx").onclick=()=>{qs="";$("#sq").value="";$("#sb").hidden=true;renderMsgs()};
 
-  async function syncState(){
-    const st = await api("/api/state");
-    if(!st.connected) return false;
-    if(st.bot){
-      const un = st.bot.username ? "@" + st.bot.username : (st.bot.first_name || "Slabot");
-      $("#bn").textContent = un;
-    }
-    chats.length = 0;
-    (st.chats || []).forEach(c => chats.push(mapChat(c)));
-    render(0);
-    return true;
-  }
-
-  async function loadMsgs(id){
-    const rows = await api("/api/chats/" + id + "/messages");
-    const c = chats.find(x => x.id == id);
-    if(c){ c.ms = (rows || []).map(mapMsg); if(cur && cur.id == id) rmsgs(); }
-  }
-
-  // Override Login
-  $("#go").onclick = async () => {
-    const v = $("#tok").value.trim();
-    if(!/^\d{6,}:[\w-]{30,}$/.test(v)){
-      $("#err").textContent = "Invalid token format. Copy it from @BotFather.";
-      const f = $("#fld"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
-      return;
-    }
-    $("#err").textContent = ""; $("#go").classList.add("load"); $("#go").textContent = "Connecting...";
-    try {
-      await api("/api/connect", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({token: v})});
-      await syncState(); connectWS(); show("main"); toast("Connected!");
-    } catch(e){
-      $("#err").textContent = e.message;
-    } finally {
-      $("#go").classList.remove("load"); $("#go").textContent = "Connect bot";
-    }
-  };
-
-  // Override Logout
-  $("#out").onclick = async () => {
-    try { await api("/api/logout", {method:"POST"}); } catch(_){}
-    if(ws) ws.close();
-    $("#tok").value = ""; show("login"); toast("Logged out");
-  };
-
-  // Override Open Chat
-  const _openChat = window.openChat;
-  window.openChat = async id => {
-    _openChat(id);
-    try {
-      await loadMsgs(id);
-      fetch("/api/chats/" + id + "/read", {method:"POST"}).catch(()=>{});
-    } catch(e){ toast("Load failed: " + e.message); }
-  };
-
-  // Override Send Message
-  window.send = async (o={}) => {
-    const v = $("#inp").value.trim();
-    if(!v || !cur) return;
-    $("#inp").value = ""; tgl();
-    try {
-      if(ED){
-        await api("/api/chats/" + cur.id + "/action", {
-          method:"POST", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({action:"edit", message_id: ED.id, value: v})
-        });
-        ED = null; bars(); await loadMsgs(cur.id);
-      } else {
-        await api("/api/chats/" + cur.id + "/send", {
-          method:"POST", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({type:"text", text: v, reply_to_id: RP ? RP.id : null})
-        });
-        RP = null; bars(); await loadMsgs(cur.id);
-      }
-    } catch(e){ toast("Send failed: " + e.message); }
-  };
-
-  // Override Pin / Archive flags
-  const _chatAct = window.chatAct;
-  window.chatAct = async k => {
-    const c = sel;
-    if(c && (k === "pin" || k === "arch")){
-      closeSheet();
-      const body = k === "pin" ? {is_pinned: !c.pin} : {is_archived: !c.arch};
-      try { await api("/api/chats/" + c.id + "/flags", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}); await syncState(); }
-      catch(e){ toast(e.message); }
-      return;
-    }
-    _chatAct(k);
-  };
-
-  // Auto-boot check
-  setTimeout(async () => {
-    try {
-      const ok = await syncState();
-      if(ok){ connectWS(); show("main"); } else { show("login"); }
-    } catch(_){ show("login"); }
-  }, 1800);
-})();
+$("#sheet").onclick=async e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;closeSheet();
+  if(d.ma&&SM){
+    if(d.ma==="reply"){RP=SM;ED=null;$("#rb").hidden=false;$("#rt").textContent="Reply: "+(SM.text||"Media").slice(0,50);$("#inp").focus()}
+    else if(d.ma==="copy")copyTxt(SM.text||"");
+    else if(d.ma==="edit"){ED=SM;RP=null;$("#rb").hidden=false;$("#rt").textContent="Editing...";$("#inp").value=SM.text||"";$("#inp").focus()}
+    else if(d.ma==="pin"||d.ma==="del"){try{await api("/api/chats/"+curId+"/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:d.ma==="del"?"delete":"pin",message_id:SM.tg_msg_id||SM.id})});await loadMsgs(curId);toast(d.ma==="del"?"Deleted":"Pinned")}catch(err){toast(err.message)}}
+  }else if(d.bp){
+    try{
+      if(d.bp==="invite_link"){const r=await api("/api/chats/"+curId+"/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"invite_link"})});copyTxt(r.detail||"")}
+      else{const uid=prompt("Enter User ID to "+d.bp+":");if(!uid)return;const r=await api("/api/chats/"+curId+"/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:d.bp,user_id:Number(uid)})});toast(r.detail||"Done")}
+    }catch(err){toast(err.message)}
+  }else if(d.cf&&selChat){
+    const body=d.cf==="pin"?{is_pinned:!selChat.pin}:{is_archived:!selChat.arch};
+    try{await api("/api/chats/"+selChat.id+"/flags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});await syncState()}catch(err){toast(err.message)}
+  }else if(d.x==="search"){$("#sb").hidden=false;$("#sq").focus()}else if(d.x==="info")openProfile();
+};
+let lp,moved=0;
+$("#list").onpointerdown=e=>{const r=e.target.closest(".row");if(!r||r.dataset.id==="arch")return;moved=0;lp=setTimeout(()=>{moved=1;selChat=chats.find(c=>c.id==r.dataset.id);if(!selChat)return;sheet(`<h3>${esc(selChat.n)}</h3><div class="grid"><button data-cf="pin">${I("pin")}${selChat.pin?"Unpin":"Pin"}</button><button data-cf="arch">${I("up")}${selChat.arch?"Unarchive":"Archive"}</button></div>`)},450)};
+["pointerup","pointercancel","pointermove"].forEach(ev=>$("#list").addEventListener(ev,()=>clearTimeout(lp)));
+$("#list").onclick=e=>{const r=e.target.closest(".row");if(!r||moved)return;if(r.dataset.id==="arch"){showArch=!showArch;render()}else openChat(+r.dataset.id)};
+$("#adm").onclick=e=>{const r=e.target.closest(".row");if(r)openChat(+r.dataset.id)};
+$("#q").oninput=render;
+$("#folders").onclick=e=>{if(e.target.tagName!="BUTTON")return;$$("#folders button").forEach(b=>b.classList.toggle("on",b==e.target));folder=e.target.textContent;render()};
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;$$("#nav button").forEach(x=>x.classList.toggle("on",x==b));$$(".tab").forEach((t,i)=>t.classList.toggle("on",i==b.dataset.i))};
+$("#t2").onclick=e=>{const b=e.target.closest(".item");if(!b)return;const t=b.querySelector(".tg");if(!t)return;t.classList.toggle("on");if(b.dataset.t==="theme")document.documentElement.dataset.theme=t.classList.contains("on")?"light":"";if(b.dataset.t==="rm")document.body.classList.toggle("rm",t.classList.contains("on"))};
+function connectWS(){if(ws&&ws.readyState<2)return;ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");ws.onmessage=async e=>{try{const ev=JSON.parse(e.data);if(ev.type==="new_message"||ev.type==="edit_message"||ev.type==="refresh"){await syncState();if(curId&&(!ev.chat_id||ev.chat_id==curId))await loadMsgs(curId)}}catch(_){}};ws.onclose=()=>setTimeout(connectWS,3000)}
+$("#go").onclick=async()=>{const v=$("#tok").value.trim();if(!/^\d{6,}:[\w-]{30,}$/.test(v)){$("#err").textContent="Invalid token format.";return}$("#err").textContent="";$("#go").classList.add("load");$("#go").textContent="Connecting...";try{await api("/api/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:v})});await syncState();connectWS();show("main");toast("Connected!")}catch(e){$("#err").textContent=e.message}finally{$("#go").classList.remove("load");$("#go").textContent="Connect bot"}};
+$("#out").onclick=async()=>{try{await api("/api/logout",{method:"POST"})}catch(_){}if(ws)ws.close();chats=[];msgsMap={};curId=null;$("#tok").value="";show("login");toast("Logged out")};
+window.handleBack=()=>{if($("#sheet").classList.contains("on")){closeSheet();return true}if(!$("#sb").hidden){$("#sx").click();return true}if($("#pg").classList.contains("on")){showEl($("#pg"),0);return true}if($("#chat").classList.contains("on")){closeChat();return true}return false};
+setTimeout(async()=>{try{const ok=await syncState();if(ok){connectWS();show("main")}else show("login")}catch(_){show("login")}},1400);
 </script>
 </body></html>
