@@ -73,4 +73,3 @@ cd botscope-apk</code></pre>
 
 <p align="center"><img src=".github/assets/divider.svg" width="100%"></p>
 
-<p align="center"><sub>ENGINEERED IN MIST BLACK &amp; CRIMSON  •  BOTSCOPE PRO</sub></p>
