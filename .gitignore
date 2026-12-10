@@ -1,0 +1,12 @@
+
+.env
+*.db
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.bak
+*.log
+__pycache__/
+venv/
+.autosync.sh
+.autosync.log
